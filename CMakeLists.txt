@@ -33,6 +33,52 @@ project(PushUpsCounter C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+# library configuration (override if necessary, see pico-st7735 for a complete list)
+set(SPI_TFT_PORT "spi1" CACHE STRING "TFT spi port-name")
+set(SPI_TFT_CS   "9"    CACHE STRING "TFT CS  pin number")
+set(SPI_TFT_DC   "10"   CACHE STRING "TFT DC  pin number")
+set(SPI_TFT_RST  "11"   CACHE STRING "TFT RST pin number")
+set(TFT_OPTIONS TFT_ENABLE_BLACK TFT_ENABLE_RESET TFT_ENABLE_TEXT TFT_ENABLE_SHAPES
+                TFT_ENABLE_ROTATE TFT_ENABLE_SCROLL
+            CACHE STRING "TFT options/functions")
+
+#program configuration
+set(SPI_PORT "spi1" CACHE STRING "spi port-name")
+set(SPI_RX   "12"   CACHE STRING "RX  pin number")
+set(SPI_TX   "15"   CACHE STRING "TX  pin number")
+set(SPI_SCK  "14"   CACHE STRING "SCK pin number")
+
+add_compile_definitions(SPI_PORT=${SPI_PORT})
+add_compile_definitions(SPI_RX=${SPI_RX})
+add_compile_definitions(SPI_TX=${SPI_TX})
+add_compile_definitions(SPI_SCK=${SPI_SCK})
+# add_compile_definitions(SPI_TFT_PORT=${SPI_TFT_PORT})
+# add_compile_definitions(SPI_TFT_CS=${SPI_TFT_CS})
+# add_compile_definitions(SPI_TFT_DC=${SPI_TFT_DC})
+# add_compile_definitions(SPI_TFT_RST=${SPI_TFT_RST})
+foreach(opt IN LISTS TFT_OPTIONS)
+    message(">>> using: ${opt}")
+    add_compile_definitions(${opt})
+endforeach(opt)
+
+# ENABLE_FONTS: set on command-line or select from
+# VSCode-menu (see .vscode/cmake-variants.json)
+if(ENABLE_FONTS)
+  message(">>> Font test")
+  add_compile_definitions(TFT_ENABLE_FONTS ENABLE_TEST9 ENABLE_TEST9A)
+else()
+  message(">>> Normal test")
+  add_compile_definitions(ENABLE_TESTR ENABLE_TEST1 ENABLE_TEST1A
+                           ENABLE_TEST2 ENABLE_TEST3 ENABLE_TEST4
+                           ENABLE_TEST5 ENABLE_TEST6 ENABLE_TEST7 ENABLE_TEST10)
+endif()
+
+# Add VL53L5CX sensor library
+add_subdirectory(api)
+
+# Add ST7735 TFT display library
+add_subdirectory(libs/lib-st7735)
+
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(PushUpsCounter PushUpsCounter.c )
@@ -58,7 +104,7 @@ target_include_directories(PushUpsCounter PRIVATE
 )
 
 # Add any user requested libraries
-target_link_libraries(PushUpsCounter 
+target_link_libraries(PushUpsCounter
         hardware_spi
         hardware_i2c
         hardware_dma
@@ -67,6 +113,8 @@ target_link_libraries(PushUpsCounter
         hardware_timer
         hardware_watchdog
         hardware_clocks
+        vl53l5cx
+        st7735
         )
 
 pico_add_extra_outputs(PushUpsCounter)

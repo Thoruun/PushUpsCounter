@@ -1,7 +1,5 @@
 add_library(vl53l5cx INTERFACE)
 
-include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
-
 target_sources(vl53l5cx INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/platform.c
     ${CMAKE_CURRENT_LIST_DIR}/vl53l5cx_api.c
