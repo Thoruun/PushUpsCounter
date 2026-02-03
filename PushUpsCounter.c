@@ -57,6 +57,8 @@ void blink_pin_forever(PIO pio, uint sm, uint offset, uint pin, uint freq) {
 #define UI_PUSHUPS_Y   50
 #define UI_DIST_X      10
 #define UI_DIST_Y      80
+#define UI_POS_X       10
+#define UI_POS_Y       110
 #define UI_TEXT_SCALE  2
 
 void ui_init(void) {
@@ -64,7 +66,8 @@ void ui_init(void) {
     fillScreen(ST7735_BLACK);
     drawText(UI_TIME_X, UI_TIME_Y, "Time: 0s", ST7735_WHITE, ST7735_BLACK, UI_TEXT_SCALE);
     drawText(UI_PUSHUPS_X, UI_PUSHUPS_Y, "Push-ups: 0", ST7735_CYAN, ST7735_BLACK, UI_TEXT_SCALE);
-    drawText(UI_DIST_X, UI_DIST_Y, "Dist: ---- mm", ST7735_YELLOW, ST7735_BLACK, UI_TEXT_SCALE);
+    drawText(UI_DIST_X, UI_DIST_Y, "Dist: --- cm", ST7735_YELLOW, ST7735_BLACK, UI_TEXT_SCALE);
+    drawText(UI_POS_X, UI_POS_Y, " --- IDLE ", ST7735_WHITE, ST7735_BLACK, UI_TEXT_SCALE);
 }
 
 void ui_update_time(uint32_t seconds) {
@@ -81,8 +84,20 @@ void ui_update_pushups(uint32_t count) {
 
 void ui_update_distance(int16_t distance_mm) {
     char buf[20];
-    snprintf(buf, sizeof(buf), "Dist: %4d mm", distance_mm);
+    snprintf(buf, sizeof(buf), "Dist: %3d cm", distance_mm / 10);
     drawText(UI_DIST_X, UI_DIST_Y, buf, ST7735_YELLOW, ST7735_BLACK, UI_TEXT_SCALE);
+}
+
+void ui_show_position_down(void) {
+    drawText(UI_POS_X, UI_POS_Y, " vvv DOWN ", ST7735_BLACK, ST7735_RED, UI_TEXT_SCALE);
+}
+
+void ui_show_position_up(void) {
+    drawText(UI_POS_X, UI_POS_Y, " ^^^ UP   ", ST7735_BLACK, ST7735_GREEN, UI_TEXT_SCALE);
+}
+
+void ui_show_position_idle(void) {
+    drawText(UI_POS_X, UI_POS_Y, " --- IDLE ", ST7735_WHITE, ST7735_BLACK, UI_TEXT_SCALE);
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +257,7 @@ int main()
 
     while (true) {
         if (vl53l5cx_get_distance(&distance_mm)) {
-            printf("Distance: %d mm\n", distance_mm);
+            // printf("Distance: %d mm\n", distance_mm);
             ui_update_distance(distance_mm);
 
             // Push-up counting state machine
@@ -250,12 +265,14 @@ int main()
                 // Reached down position
                 went_down = true;
                 printf("DOWN detected\n");
+                ui_show_position_down();
             } else if (went_down && distance_mm > THRESHOLD_UP) {
                 // Returned to up position - count the push-up
                 went_down = false;
                 pushup_count++;
                 printf("UP detected - Push-up count: %lu\n", pushup_count);
                 ui_update_pushups(pushup_count);
+                ui_show_position_up();
             }
         }
 
